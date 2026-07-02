@@ -40,22 +40,24 @@ export default function CombinedView({ url }: CombinedViewProps) {
     setRotationAngle(prev => prev - 120);
   }, []);
 
-  // Swipe detection refs
-  const touchStartX = useRef<number | null>(null);
-  const touchEndX = useRef<number | null>(null);
+  // Swipe / drag detection refs (shared by touch and mouse)
+  const dragStartX = useRef<number | null>(null);
+  const dragEndX = useRef<number | null>(null);
+  const isDragging = useRef(false);
 
+  // Touch handlers (mobile)
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchEndX.current = null;
+    dragStartX.current = e.touches[0].clientX;
+    dragEndX.current = null;
   }, []);
 
   const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    touchEndX.current = e.touches[0].clientX;
+    dragEndX.current = e.touches[0].clientX;
   }, []);
 
   const handleTouchEnd = useCallback(() => {
-    if (touchStartX.current === null || touchEndX.current === null) return;
-    const delta = touchStartX.current - touchEndX.current;
+    if (dragStartX.current === null || dragEndX.current === null) return;
+    const delta = dragStartX.current - dragEndX.current;
     if (Math.abs(delta) > 50) {
       if (delta > 0) {
         rotateCarousel();
@@ -63,9 +65,43 @@ export default function CombinedView({ url }: CombinedViewProps) {
         rotateCarouselReverse();
       }
     }
-    touchStartX.current = null;
-    touchEndX.current = null;
+    dragStartX.current = null;
+    dragEndX.current = null;
   }, [rotateCarousel, rotateCarouselReverse]);
+
+  // Mouse handlers (desktop drag-to-swipe)
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    dragStartX.current = e.clientX;
+    dragEndX.current = null;
+    isDragging.current = true;
+  }, []);
+
+  const handleMouseMove = useCallback((e: React.MouseEvent) => {
+    if (!isDragging.current) return;
+    dragEndX.current = e.clientX;
+  }, []);
+
+  const handleMouseUp = useCallback(() => {
+    if (!isDragging.current) return;
+    isDragging.current = false;
+    if (dragStartX.current === null || dragEndX.current === null) return;
+    const delta = dragStartX.current - dragEndX.current;
+    if (Math.abs(delta) > 60) {
+      if (delta > 0) {
+        rotateCarousel();
+      } else {
+        rotateCarouselReverse();
+      }
+    }
+    dragStartX.current = null;
+    dragEndX.current = null;
+  }, [rotateCarousel, rotateCarouselReverse]);
+
+  const handleMouseLeave = useCallback(() => {
+    if (isDragging.current) {
+      handleMouseUp();
+    }
+  }, [handleMouseUp]);
 
   // Auto-rotate carousel when playing
   useEffect(() => {
@@ -207,10 +243,14 @@ export default function CombinedView({ url }: CombinedViewProps) {
       {/* 3D Carousel with smooth animation */}
       <div 
         className="relative flex items-center justify-center py-8 min-h-[520px] overflow-hidden"
-        style={{ perspective: '1200px', perspectiveOrigin: 'center center' }}
+        style={{ perspective: '1200px', perspectiveOrigin: 'center center', touchAction: 'none', userSelect: 'none' }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
       >
         {/* Left edge arrow - previous device */}
         <button
