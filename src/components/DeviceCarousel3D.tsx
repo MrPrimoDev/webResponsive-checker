@@ -53,7 +53,6 @@ interface DeviceMeshProps {
 
 function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicProps, index, onClick }: DeviceMeshProps) {
   const meshRef = useRef<THREE.Group>(null);
-  const htmlRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const dims = getDeviceDimensions(device);
@@ -77,11 +76,6 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
           mat.opacity = currentOpacity.current;
         }
       });
-    }
-    if (htmlRef.current) {
-      htmlRef.current.style.opacity = String(currentOpacity.current);
-      const blurAmount = currentOpacity.current < 0.85 ? (1 - currentOpacity.current) * 6 : 0;
-      htmlRef.current.style.filter = blurAmount > 0.1 ? `blur(${blurAmount}px)` : 'none';
     }
   });
 
@@ -127,19 +121,20 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
         position={[0, 0, DEPTH / 2 + 0.3]}
         transform
         occlude
+        pointerEvents="none"
         distanceFactor={400}
         scale={dims.scale}
         style={{
-          width: `${device.width}px`,
-          height: `${device.height}px`,
+          width: `${device.width - 3}px`,
+          height: `${device.height - 3}px`,
           overflow: 'hidden',
           background: '#ffffff',
           border: 'none',
           pointerEvents: 'none',
-          borderRadius: `${device.bezelRadius * dims.scale}px`,
+          borderRadius: `${device.bezelRadius * dims.scale * 1.5}px`,
         }}
      >
-        <div ref={htmlRef} style={{ width: '100%', height: '100%', position: 'relative', background: '#fff', transition: 'opacity 0.2s ease, filter 0.2s ease' }}>
+        <div style={{ width: '100%', height: '100%', position: 'relative', background: '#fff' }}>
           {isLoading && (
             <div style={{
               position: 'absolute',
@@ -225,7 +220,7 @@ function CarouselGroup({
           const frontness = Math.cos(normalizedDeg * Math.PI / 180);
           return {
             scale: 0.7 + (frontness + 1) * 0.2,
-            opacity: 0.25 + (frontness + 1) * 0.375,
+            opacity: 0.55 + (frontness + 1) * 0.225,
           };
         };
 

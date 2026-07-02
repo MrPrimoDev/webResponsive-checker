@@ -191,8 +191,8 @@ export default function CombinedView({ url }: CombinedViewProps) {
 
       {/* 3D Carousel with Three.js */}
       <div 
-        className="relative py-8 min-h-[520px] overflow-hidden"
-        style={{ touchAction: 'none', userSelect: 'none' }}
+        className="relative py-8 min-h-[520px] overflow-hidden transition-opacity duration-300"
+        style={{ touchAction: 'none', userSelect: 'none', opacity: lightboxDevice ? 0 : 1, visibility: lightboxDevice ? 'hidden' : 'visible' }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
