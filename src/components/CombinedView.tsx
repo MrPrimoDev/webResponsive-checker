@@ -555,14 +555,14 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
           {device.type === 'desktop' && (
             <div 
               className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center"
-              style={{ bottom: `-${device.bezelWidth + 6}px` }}
+              style={{ bottom: `-${device.bezelWidth + 12}px` }}
             >
               {/* Stand neck - tapered metallic */}
               <div 
                 className="bg-gradient-to-b from-zinc-600 via-zinc-700 to-zinc-800"
                 style={{
-                  width: '36px',
-                  height: '28px',
+                  width: '72px',
+                  height: '56px',
                   clipPath: 'polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%)',
                   boxShadow: 'inset -2px 0 4px rgba(0,0,0,0.3), inset 2px 0 4px rgba(255,255,255,0.08)',
                 }}
@@ -571,8 +571,8 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
               <div 
                 className="bg-gradient-to-b from-zinc-500 to-zinc-700 rounded-full"
                 style={{
-                  width: '110px',
-                  height: '7px',
+                  width: '220px',
+                  height: '14px',
                   boxShadow: '0 6px 12px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.12)',
                 }}
               />
