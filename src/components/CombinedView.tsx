@@ -111,6 +111,32 @@ export default function CombinedView({ url }: CombinedViewProps) {
     return () => clearInterval(interval);
   }, [isCarouselPlaying, rotateCarousel]);
 
+  // Thickness depth for 3D box effect (in px, before scaling)
+  const THICKNESS = 40;
+
+  // Calculate scaled dimensions for a device (matches DevicePreview logic)
+  const getDeviceDimensions = (device: Device) => {
+    const totalHeight = device.height + device.bezelWidth * 2;
+    const totalWidth = device.width + device.bezelWidth * 2;
+    const scale = Math.min(420 / totalHeight, 0.35);
+    return {
+      w: totalWidth * scale,
+      h: totalHeight * scale,
+      d: THICKNESS * scale,
+    };
+  };
+
+  // Get bezel edge color for thickness sides
+  const getEdgeColor = (device: Device) => {
+    switch (device.type) {
+      case 'phone': return 'linear-gradient(to right, #0a0a0a, #1f1f1f, #0a0a0a)';
+      case 'tablet': return 'linear-gradient(to right, #18181b, #27272a, #18181b)';
+      case 'laptop': return 'linear-gradient(to right, #3a3a3a, #4a4a4a, #3a3a3a)';
+      case 'desktop': return 'linear-gradient(to right, #09090b, #18181b, #09090b)';
+      default: return 'linear-gradient(to right, #0a0a0a, #1f1f1f, #0a0a0a)';
+    }
+  };
+
   // Calculate position for each device based on rotation angle
   // Each device is 120 degrees apart on a circular path
   const getDeviceStyle = (deviceIndex: number) => {
@@ -134,8 +160,8 @@ export default function CombinedView({ url }: CombinedViewProps) {
     // Calculate Z position (depth) - front is 0, back is negative
     const translateZ = Math.cos(radians) * 150 - 150;
     
-    // Calculate Y rotation (devices face center)
-    const rotateY = -normalizedAngle * 0.3;
+    // Calculate Y rotation (devices face center) - increased from 0.3 to 0.6 for more dramatic angle
+    const rotateY = -normalizedAngle * 0.6;
     
     // Scale based on Z position (closer = bigger)
     const scale = 0.7 + (Math.cos(radians) + 1) * 0.2;
@@ -147,9 +173,10 @@ export default function CombinedView({ url }: CombinedViewProps) {
     const zIndex = Math.round((Math.cos(radians) + 1) * 10);
     
     return {
-      transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`,
+      transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg)`,
       opacity,
       zIndex,
+      scale,
     };
   };
 
@@ -279,24 +306,102 @@ export default function CombinedView({ url }: CombinedViewProps) {
           const device = getDeviceByIndex(deviceIndex);
           const style = getDeviceStyle(deviceIndex);
           const label = getDeviceLabel(deviceIndex);
+          const { scale: _scale, ...positionStyle } = style;
           
           return (
             <div
               key={`device-${deviceIndex}-${device.name}`}
               className="absolute cursor-pointer"
               style={{
-                ...style,
+                ...positionStyle,
                 transformStyle: 'preserve-3d',
                 transition: 'all 1s cubic-bezier(0.4, 0, 0.2, 1)',
               }}
               onClick={() => handleDeviceClick(device)}
             >
-              <DevicePreview 
-                device={device} 
-                url={url} 
-                maxHeight={420}
-                showLabel
-              />
+              {/* Scaling wrapper - applies scale inside the 3D context */}
+              <div style={{ transformStyle: 'preserve-3d', transform: `scale(${_scale})` }}>
+              {(() => {
+                const { w, h, d } = getDeviceDimensions(device);
+                const edgeColor = getEdgeColor(device);
+                const halfW = w / 2;
+                const halfH = h / 2;
+                const halfD = d / 2;
+                return (
+                  <div style={{ position: 'absolute', top: 0, left: 0, width: w, height: h, transformStyle: 'preserve-3d' }}>
+                    {/* Back face */}
+                    <div style={{
+                      position: 'absolute',
+                      top: 0, left: 0,
+                      width: w, height: h,
+                      background: edgeColor,
+                      borderRadius: '8px',
+                      boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.04)',
+                      transform: `translateZ(-${halfD}px)`,
+                      backfaceVisibility: 'hidden',
+                    }} />
+                    {/* Right face */}
+                    <div style={{
+                      position: 'absolute',
+                      top: 0, left: halfW - halfD,
+                      width: d, height: h,
+                      background: edgeColor,
+                      borderRadius: '0 4px 4px 0',
+                      boxShadow: 'inset -2px 0 4px rgba(0,0,0,0.3)',
+                      transform: `rotateY(90deg) translateZ(${halfW}px)`,
+                      backfaceVisibility: 'hidden',
+                    }} />
+                    {/* Left face */}
+                    <div style={{
+                      position: 'absolute',
+                      top: 0, left: halfW - halfD,
+                      width: d, height: h,
+                      background: edgeColor,
+                      borderRadius: '4px 0 0 4px',
+                      boxShadow: 'inset 2px 0 4px rgba(0,0,0,0.3)',
+                      transform: `rotateY(-90deg) translateZ(${halfW}px)`,
+                      backfaceVisibility: 'hidden',
+                    }} />
+                    {/* Top face */}
+                    <div style={{
+                      position: 'absolute',
+                      top: halfH - halfD, left: 0,
+                      width: w, height: d,
+                      background: edgeColor,
+                      borderRadius: '4px 4px 0 0',
+                      boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.3)',
+                      transform: `rotateX(90deg) translateZ(${halfH}px)`,
+                      backfaceVisibility: 'hidden',
+                    }} />
+                    {/* Bottom face */}
+                    <div style={{
+                      position: 'absolute',
+                      top: halfH - halfD, left: 0,
+                      width: w, height: d,
+                      background: edgeColor,
+                      borderRadius: '0 0 4px 4px',
+                      boxShadow: 'inset 0 -2px 4px rgba(0,0,0,0.3)',
+                      transform: `rotateX(-90deg) translateZ(${halfH}px)`,
+                      backfaceVisibility: 'hidden',
+                    }} />
+                  </div>
+                );
+              })()}
+              {/* Front face - pushed forward by half depth */}
+              {(() => {
+                const { d } = getDeviceDimensions(device);
+                return (
+                  <div style={{ transformStyle: 'preserve-3d', transform: `translateZ(${d / 2}px)` }}>
+                    <DevicePreview 
+                      device={device} 
+                      url={url} 
+                      maxHeight={420}
+                      showLabel
+                    />
+                  </div>
+                );
+              })()}
+              </div>
               {/* Device type label */}
               <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-center">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/50 px-3 py-1 rounded-full">
@@ -479,6 +584,7 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
         style={{ 
           width: `${scaledWidth}px`,
           height: `${scaledHeight}px`,
+          transformStyle: 'preserve-3d',
         }}
       >
         <div
