@@ -222,7 +222,7 @@ export default function CombinedView({ url }: CombinedViewProps) {
             flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all
             ${isCarouselPlaying
               ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white shadow-lg shadow-green-500/25'
-              : 'bg-slate-800/50 text-slate-300 hover:bg-slate-700/50 hover:text-white border border-slate-700'
+              : 'bg-slate-100 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700'
             }
           `}
         >
@@ -258,8 +258,8 @@ export default function CombinedView({ url }: CombinedViewProps) {
           className="absolute left-2 top-1/2 -translate-y-1/2 z-30 group"
           aria-label="Previous device"
         >
-          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-slate-800/40 backdrop-blur-md border border-slate-600/30 group-hover:bg-slate-700/60 group-hover:border-blue-500/40 transition-all duration-300 group-hover:scale-110 group-active:scale-95">
-            <ChevronLeft className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-md border border-slate-300/30 dark:border-slate-600/30 group-hover:bg-slate-100/60 dark:group-hover:bg-slate-700/60 group-hover:border-blue-500/40 transition-all duration-300 group-hover:scale-110 group-active:scale-95">
+            <ChevronLeft className="w-5 h-5 text-slate-600 dark:text-slate-300 group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors" />
           </div>
         </button>
 
@@ -269,8 +269,8 @@ export default function CombinedView({ url }: CombinedViewProps) {
           className="absolute right-2 top-1/2 -translate-y-1/2 z-30 group"
           aria-label="Next device"
         >
-          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-slate-800/40 backdrop-blur-md border border-slate-600/30 group-hover:bg-slate-700/60 group-hover:border-blue-500/40 transition-all duration-300 group-hover:scale-110 group-active:scale-95">
-            <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-white/40 dark:bg-slate-800/40 backdrop-blur-md border border-slate-300/30 dark:border-slate-600/30 group-hover:bg-slate-100/60 dark:group-hover:bg-slate-700/60 group-hover:border-blue-500/40 transition-all duration-300 group-hover:scale-110 group-active:scale-95">
+            <ChevronRight className="w-5 h-5 text-slate-600 dark:text-slate-300 group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors" />
           </div>
         </button>
 
@@ -299,7 +299,7 @@ export default function CombinedView({ url }: CombinedViewProps) {
               />
               {/* Device type label */}
               <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-center">
-                <span className="text-xs font-medium text-slate-400 bg-slate-800/50 px-3 py-1 rounded-full">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/50 px-3 py-1 rounded-full">
                   {label}
                 </span>
               </div>
@@ -314,7 +314,7 @@ export default function CombinedView({ url }: CombinedViewProps) {
       </div>
 
       {/* Click hint */}
-      <p className="text-center text-slate-500 text-sm mt-2">
+      <p className="text-center text-slate-500 dark:text-slate-500 text-sm mt-2">
         Click any device to view fullscreen
       </p>
 
@@ -374,15 +374,15 @@ function DeviceSelector({ label, devices, selected, onChange }: DeviceSelectorPr
 
   return (
     <div className="relative">
-      <label className="block text-xs text-slate-400 mb-1 text-center">{label}</label>
+      <label className="block text-xs text-slate-500 dark:text-slate-400 mb-1 text-center">{label}</label>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 px-4 py-2 bg-slate-800/70 border border-slate-700 rounded-lg hover:bg-slate-700/70 transition-colors min-w-[180px]"
+        className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors min-w-[180px]"
       >
-        <span className="flex-1 text-left text-sm text-white truncate">
+        <span className="flex-1 text-left text-sm text-slate-900 dark:text-white truncate">
           {selected.name}
         </span>
-        <span className="text-xs text-slate-400">
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           {selected.width}×{selected.height}
         </span>
         <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -398,7 +398,7 @@ function DeviceSelector({ label, devices, selected, onChange }: DeviceSelectorPr
           />
           
           {/* Dropdown list */}
-          <div className="absolute top-full left-0 right-0 mt-1 bg-slate-800 border border-slate-700 rounded-lg shadow-xl z-50 max-h-60 overflow-auto">
+          <div className="absolute top-full left-0 right-0 mt-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl z-50 max-h-60 overflow-auto">
             {devices.map((device) => (
               <button
                 key={device.name}
@@ -407,12 +407,12 @@ function DeviceSelector({ label, devices, selected, onChange }: DeviceSelectorPr
                   setIsOpen(false);
                 }}
                 className={`
-                  w-full flex items-center justify-between px-4 py-2 text-sm hover:bg-slate-700/50 transition-colors
-                  ${selected.name === device.name ? 'bg-blue-500/20 text-blue-400' : 'text-white'}
+                  w-full flex items-center justify-between px-4 py-2 text-sm hover:bg-slate-100 dark:hover:bg-slate-700/50 transition-colors
+                  ${selected.name === device.name ? 'bg-blue-500/20 text-blue-600 dark:text-blue-400' : 'text-slate-900 dark:text-white'}
                 `}
               >
                 <span>{device.name}</span>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-500 dark:text-slate-400">
                   {device.width}×{device.height}
                 </span>
               </button>
@@ -672,8 +672,8 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
       {/* Device Label */}
       {showLabel && (
         <div className="mt-3 text-center">
-          <p className="text-sm font-medium text-white">{device.name}</p>
-          <p className="text-xs text-slate-400">{device.width} × {device.height}</p>
+          <p className="text-sm font-medium text-slate-900 dark:text-white">{device.name}</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">{device.width} × {device.height}</p>
         </div>
       )}
     </div>

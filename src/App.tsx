@@ -17,11 +17,14 @@ import DeviceFrame from './components/DeviceFrame';
 import CombinedView from './components/CombinedView';
 import Header from './components/Header';
 import { Device, devices, DeviceType, deviceTypeLabels } from './data/devices';
+import { useTheme } from './hooks/useTheme';
 
 // View mode type for switching between grid and combined view
 type ViewMode = 'grid' | 'combined';
 
 function App() {
+  const { theme, toggleTheme } = useTheme();
+
   // URL state
   const [inputUrl, setInputUrl] = useState('https://example.com');
   const [currentUrl, setCurrentUrl] = useState('https://example.com');
@@ -121,8 +124,8 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white">
-      <Header />
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-100 to-slate-50 dark:from-slate-900 dark:via-slate-800 dark:to-slate-900 text-slate-900 dark:text-white transition-colors">
+      <Header theme={theme} onToggleTheme={toggleTheme} />
       
       <main className="container mx-auto px-4 py-8">
         {/* URL Input Form */}
@@ -139,10 +142,10 @@ function App() {
                 }}
                 placeholder="Enter website URL (e.g., example.com)"
                 className={`
-                  w-full pl-12 pr-4 py-3.5 bg-slate-800/50 border rounded-xl
+                  w-full pl-12 pr-4 py-3.5 bg-white dark:bg-slate-800/50 border rounded-xl
                   focus:outline-none focus:ring-2 focus:ring-blue-500 
-                  text-white placeholder-slate-400 transition-all
-                  ${isValidUrl ? 'border-slate-700' : 'border-red-500'}
+                  text-slate-900 dark:text-white placeholder-slate-400 transition-all
+                  ${isValidUrl ? 'border-slate-300 dark:border-slate-700' : 'border-red-500'}
                 `}
               />
             </div>
@@ -169,7 +172,7 @@ function App() {
               flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all
               ${viewMode === 'grid'
                 ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white shadow-lg shadow-blue-500/25'
-                : 'bg-slate-800/50 text-slate-300 hover:bg-slate-700/50 hover:text-white border border-slate-700'
+                : 'bg-slate-100 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700'
               }
             `}
           >
@@ -182,7 +185,7 @@ function App() {
               flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all
               ${viewMode === 'combined'
                 ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white shadow-lg shadow-purple-500/25'
-                : 'bg-slate-800/50 text-slate-300 hover:bg-slate-700/50 hover:text-white border border-slate-700'
+                : 'bg-slate-100 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700/50 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-700'
               }
             `}
           >
@@ -210,8 +213,8 @@ function App() {
               className={`
                 flex items-center gap-2 px-4 py-2 rounded-lg text-sm transition-all
                 ${isLandscape 
-                  ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' 
-                  : 'bg-slate-800/50 text-slate-400 hover:text-white'
+                  ? 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30' 
+                  : 'bg-slate-100 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }
               `}
             >
@@ -225,7 +228,7 @@ function App() {
         {isFullscreen && selectedDevice ? (
           <div className="fixed inset-0 bg-black/95 z-50 flex flex-col">
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-4 border-b border-slate-800">
+            <div className="flex items-center justify-between p-4 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-4">
                 {(() => {
                   const Icon = getDeviceIcon(selectedDevice.type);
@@ -233,7 +236,7 @@ function App() {
                 })()}
                 <div>
                   <h2 className="font-semibold text-white">{selectedDevice.name}</h2>
-                  <p className="text-slate-400 text-sm">
+                  <p className="text-slate-400 dark:text-slate-400 text-sm">
                     {isLandscape ? selectedDevice.height : selectedDevice.width} × {isLandscape ? selectedDevice.width : selectedDevice.height}
                   </p>
                 </div>
@@ -298,7 +301,7 @@ function App() {
                 <div
                   key={device.name}
                   onClick={() => handleDeviceClick(device)}
-                  className="group cursor-pointer bg-slate-800/30 rounded-2xl p-5 hover:bg-slate-800/50 transition-all hover:shadow-xl hover:shadow-black/20 border border-slate-700/50 hover:border-blue-500/30"
+                  className="group cursor-pointer bg-white dark:bg-slate-800/30 rounded-2xl p-5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all hover:shadow-xl hover:shadow-black/20 border border-slate-200 dark:border-slate-700/50 hover:border-blue-500/30"
                 >
                   {/* Device Preview */}
                   <div className="flex justify-center items-center min-h-[280px]">
@@ -312,16 +315,16 @@ function App() {
                   {/* Device Info */}
                   <div className="mt-4 flex items-center justify-between">
                     <div>
-                      <h3 className="font-semibold text-white group-hover:text-blue-400 transition-colors">
+                      <h3 className="font-semibold text-slate-900 dark:text-white group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
                         {device.name}
                       </h3>
-                      <p className="text-slate-400 text-sm">
+                      <p className="text-slate-500 dark:text-slate-400 text-sm">
                         {showLandscape ? device.height : device.width} × {showLandscape ? device.width : device.height}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Icon className="w-4 h-4 text-slate-500" />
-                      <Maximize2 className="w-4 h-4 text-slate-600 group-hover:text-blue-400 transition-colors" />
+                      <Icon className="w-4 h-4 text-slate-400 dark:text-slate-500" />
+                      <Maximize2 className="w-4 h-4 text-slate-400 dark:text-slate-600 group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors" />
                     </div>
                   </div>
                 </div>
@@ -333,7 +336,7 @@ function App() {
         {/* Empty state when no devices match filter - only in grid view */}
         {viewMode === 'grid' && filteredDevices.length === 0 && (
           <div className="text-center py-16">
-            <p className="text-slate-400">No devices found for this filter.</p>
+            <p className="text-slate-500 dark:text-slate-400">No devices found for this filter.</p>
           </div>
         )}
       </main>
