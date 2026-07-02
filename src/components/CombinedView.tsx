@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Device, devices } from '../data/devices';
-import { Loader2, AlertTriangle, ChevronDown, X, Play, Pause, ChevronRight } from 'lucide-react';
+import { Loader2, AlertTriangle, ChevronDown, X, Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface CombinedViewProps {
   url: string;
@@ -34,6 +34,38 @@ export default function CombinedView({ url }: CombinedViewProps) {
   const rotateCarousel = useCallback(() => {
     setRotationAngle(prev => prev + 120);
   }, []);
+
+  // Rotate carousel backward by 120 degrees (moves to previous device)
+  const rotateCarouselReverse = useCallback(() => {
+    setRotationAngle(prev => prev - 120);
+  }, []);
+
+  // Swipe detection refs
+  const touchStartX = useRef<number | null>(null);
+  const touchEndX = useRef<number | null>(null);
+
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+    touchEndX.current = null;
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    touchEndX.current = e.touches[0].clientX;
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    if (touchStartX.current === null || touchEndX.current === null) return;
+    const delta = touchStartX.current - touchEndX.current;
+    if (Math.abs(delta) > 50) {
+      if (delta > 0) {
+        rotateCarousel();
+      } else {
+        rotateCarouselReverse();
+      }
+    }
+    touchStartX.current = null;
+    touchEndX.current = null;
+  }, [rotateCarousel, rotateCarouselReverse]);
 
   // Auto-rotate carousel when playing
   useEffect(() => {
@@ -170,22 +202,38 @@ export default function CombinedView({ url }: CombinedViewProps) {
             </>
           )}
         </button>
-        
-        {/* Manual Next Button */}
-        <button
-          onClick={rotateCarousel}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-medium text-sm transition-all bg-slate-800/50 text-slate-300 hover:bg-slate-700/50 hover:text-white border border-slate-700"
-        >
-          Next
-          <ChevronRight className="w-4 h-4" />
-        </button>
       </div>
 
       {/* 3D Carousel with smooth animation */}
       <div 
         className="relative flex items-center justify-center py-8 min-h-[520px] overflow-hidden"
         style={{ perspective: '1200px', perspectiveOrigin: 'center center' }}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
       >
+        {/* Left edge arrow - previous device */}
+        <button
+          onClick={rotateCarouselReverse}
+          className="absolute left-2 top-1/2 -translate-y-1/2 z-30 group"
+          aria-label="Previous device"
+        >
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-slate-800/40 backdrop-blur-md border border-slate-600/30 group-hover:bg-slate-700/60 group-hover:border-blue-500/40 transition-all duration-300 group-hover:scale-110 group-active:scale-95">
+            <ChevronLeft className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
+          </div>
+        </button>
+
+        {/* Right edge arrow - next device */}
+        <button
+          onClick={rotateCarousel}
+          className="absolute right-2 top-1/2 -translate-y-1/2 z-30 group"
+          aria-label="Next device"
+        >
+          <div className="flex items-center justify-center w-12 h-12 rounded-full bg-slate-800/40 backdrop-blur-md border border-slate-600/30 group-hover:bg-slate-700/60 group-hover:border-blue-500/40 transition-all duration-300 group-hover:scale-110 group-active:scale-95">
+            <ChevronRight className="w-5 h-5 text-slate-300 group-hover:text-blue-400 transition-colors" />
+          </div>
+        </button>
+
         {/* Render all 3 devices with calculated 3D positions */}
         {[0, 1, 2].map((deviceIndex) => {
           const device = getDeviceByIndex(deviceIndex);
