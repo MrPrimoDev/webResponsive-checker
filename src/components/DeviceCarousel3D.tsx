@@ -1,0 +1,254 @@
+import { useRef, useState, useEffect } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { RoundedBox, Html, ContactShadows, Environment } from '@react-three/drei';
+import * as THREE from 'three';
+import { Device } from '../data/devices';
+import { Loader2, AlertTriangle } from 'lucide-react';
+
+interface DeviceCarousel3DProps {
+  devices: [Device, Device, Device];
+  url: string;
+  rotationAngle: number;
+  onDeviceClick: (device: Device) => void;
+}
+
+const RADIUS = 350;
+const DEPTH = 25;
+
+function getDeviceColor(type: Device['type']): string {
+  switch (type) {
+    case 'phone': return '#1a1a1a';
+    case 'tablet': return '#27272a';
+    case 'laptop': return '#4a4a4a';
+    case 'desktop': return '#18181b';
+    default: return '#1a1a1a';
+  }
+}
+
+function getDeviceDimensions(device: Device) {
+  const totalHeight = device.height + device.bezelWidth * 2;
+  const totalWidth = device.width + device.bezelWidth * 2;
+  const scale = Math.min(420 / totalHeight, 0.35);
+  return {
+    w: totalWidth * scale,
+    h: totalHeight * scale,
+    screenW: device.width * scale,
+    screenH: device.height * scale,
+    bezel: device.bezelWidth * scale,
+    radius: device.bezelRadius * scale,
+    scale,
+  };
+}
+
+interface DeviceMeshProps {
+  device: Device;
+  url: string;
+  position: [number, number, number];
+  rotationY: number;
+  scale: number;
+  onClick: (device: Device) => void;
+}
+
+function DeviceMesh({ device, url, position, rotationY, scale, onClick }: DeviceMeshProps) {
+  const meshRef = useRef<THREE.Group>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const dims = getDeviceDimensions(device);
+  const color = getDeviceColor(device.type);
+
+  useEffect(() => {
+    setIsLoading(true);
+    setHasError(false);
+  }, [url]);
+
+  return (
+    <group
+      ref={meshRef}
+      position={position}
+      rotation={[0, rotationY, 0]}
+      scale={scale}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick(device);
+      }}
+    >
+      {/* Device body with thickness */}
+      <RoundedBox
+        args={[dims.w, dims.h, DEPTH]}
+        radius={Math.min(dims.radius, DEPTH * 0.4)}
+        smoothness={4}
+        castShadow
+        receiveShadow
+      >
+        <meshStandardMaterial
+          color={color}
+          metalness={0.85}
+          roughness={0.25}
+        />
+      </RoundedBox>
+
+      {/* Screen recess (slightly inset dark plane) */}
+      <mesh position={[0, 0, DEPTH / 2 + 0.001]}>
+        <planeGeometry args={[dims.w - dims.bezel * 2, dims.h - dims.bezel * 2]} />
+        <meshStandardMaterial color="#000000" metalness={0.1} roughness={0.8} />
+      </mesh>
+
+      {/* Live iframe overlay on front face */}
+      <Html
+        position={[0, 0, DEPTH / 2 + 0.3]}
+        transform
+        occlude
+        distanceFactor={400}
+        scale={dims.scale}
+        style={{
+          width: `${device.width}px`,
+          height: `${device.height}px`,
+          overflow: 'hidden',
+          background: '#ffffff',
+          border: 'none',
+          pointerEvents: 'none',
+        }}
+     >
+        <div style={{ width: '100%', height: '100%', position: 'relative', background: '#fff' }}>
+          {isLoading && (
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#f1f5f9',
+              zIndex: 20,
+            }}>
+              <Loader2 size={24} className="text-blue-500 animate-spin" />
+            </div>
+          )}
+          {hasError && (
+            <div style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#f1f5f9',
+              zIndex: 20,
+            }}>
+              <AlertTriangle size={24} className="text-amber-500" />
+              <p style={{ fontSize: 11, color: '#475569', marginTop: 4 }}>Failed to load</p>
+            </div>
+          )}
+          <iframe
+            src={url}
+            title={`${device.name} preview`}
+            style={{
+              width: '100%',
+              height: '100%',
+              border: 'none',
+              background: '#fff',
+              pointerEvents: 'none',
+            }}
+            sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
+            onLoad={() => setIsLoading(false)}
+            onError={() => {
+              setIsLoading(false);
+              setHasError(true);
+            }}
+          />
+        </div>
+      </Html>
+    </group>
+  );
+}
+
+function CarouselGroup({
+  devices,
+  url,
+  rotationAngle,
+  onDeviceClick,
+}: DeviceCarousel3DProps) {
+  const groupRef = useRef<THREE.Group>(null);
+  const targetRotation = useRef(0);
+  const currentRotation = useRef(0);
+
+  targetRotation.current = -(rotationAngle * Math.PI) / 180;
+
+  useFrame(() => {
+    if (!groupRef.current) return;
+    const diff = targetRotation.current - currentRotation.current;
+    currentRotation.current += diff * 0.08;
+    groupRef.current.rotation.y = currentRotation.current;
+  });
+
+  return (
+    <group ref={groupRef}>
+      {devices.map((device, i) => {
+        const angle = (i * 120 * Math.PI) / 180;
+        const x = Math.sin(angle) * RADIUS;
+        const z = Math.cos(angle) * RADIUS;
+        const rotationY = angle;
+        const normalizedAngle = ((i * 120) % 360) * Math.PI / 180;
+        const scale = 0.7 + (Math.cos(normalizedAngle) + 1) * 0.2;
+
+        return (
+          <DeviceMesh
+            key={device.name}
+            device={device}
+            url={url}
+            position={[x, 0, z]}
+            rotationY={rotationY}
+            scale={scale}
+            onClick={onDeviceClick}
+          />
+        );
+      })}
+    </group>
+  );
+}
+
+export default function DeviceCarousel3D({
+  devices,
+  url,
+  rotationAngle,
+  onDeviceClick,
+}: DeviceCarousel3DProps) {
+  return (
+    <Canvas
+      shadows
+      camera={{ position: [0, 150, 600], fov: 50 }}
+      style={{ width: '100%', height: '520px' }}
+      dpr={[1, 2]}
+    >
+      {/* Lighting setup */}
+      <ambientLight intensity={0.4} />
+      <directionalLight
+        position={[500, 800, 500]}
+        intensity={1.2}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+      />
+      <pointLight position={[-500, 300, -500]} intensity={0.5} color="#60a5fa" />
+      <pointLight position={[0, -200, 500]} intensity={0.3} color="#a78bfa" />
+
+      {/* Environment for metal reflections */}
+      <Environment preset="studio" />
+
+      {/* Device carousel */}
+      <CarouselGroup
+        devices={devices}
+        url={url}
+        rotationAngle={rotationAngle}
+        onDeviceClick={onDeviceClick}
+      />
+
+      {/* Ground contact shadows */}
+      <ContactShadows
+        position={[0, -200, 0]}
+        opacity={0.4}
+        scale={1200}
+        blur={250}
+        far={400}
+      />
+    </Canvas>
+  );
+}

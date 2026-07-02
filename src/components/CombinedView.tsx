@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Device, devices } from '../data/devices';
 import { Loader2, AlertTriangle, ChevronDown, X, Play, Pause, ChevronLeft, ChevronRight } from 'lucide-react';
+import DeviceCarousel3D from './DeviceCarousel3D';
 
 interface CombinedViewProps {
   url: string;
@@ -111,85 +112,6 @@ export default function CombinedView({ url }: CombinedViewProps) {
     return () => clearInterval(interval);
   }, [isCarouselPlaying, rotateCarousel]);
 
-  // Thickness depth for 3D box effect (in px, before scaling)
-  const THICKNESS = 40;
-
-  // Calculate scaled dimensions for a device (matches DevicePreview logic)
-  const getDeviceDimensions = (device: Device) => {
-    const totalHeight = device.height + device.bezelWidth * 2;
-    const totalWidth = device.width + device.bezelWidth * 2;
-    const scale = Math.min(420 / totalHeight, 0.35);
-    return {
-      w: totalWidth * scale,
-      h: totalHeight * scale,
-      d: THICKNESS * scale,
-    };
-  };
-
-  // Get bezel edge color for thickness sides
-  const getEdgeColor = (device: Device) => {
-    switch (device.type) {
-      case 'phone': return 'linear-gradient(to right, #0a0a0a, #1f1f1f, #0a0a0a)';
-      case 'tablet': return 'linear-gradient(to right, #18181b, #27272a, #18181b)';
-      case 'laptop': return 'linear-gradient(to right, #3a3a3a, #4a4a4a, #3a3a3a)';
-      case 'desktop': return 'linear-gradient(to right, #09090b, #18181b, #09090b)';
-      default: return 'linear-gradient(to right, #0a0a0a, #1f1f1f, #0a0a0a)';
-    }
-  };
-
-  // Calculate position for each device based on rotation angle
-  // Each device is 120 degrees apart on a circular path
-  const getDeviceStyle = (deviceIndex: number) => {
-    // Device positions: 0 = phone, 1 = desktop, 2 = tablet
-    // Each starts at different angle: phone=0°, desktop=120°, tablet=240°
-    const baseAngle = deviceIndex * 120;
-    const currentAngle = baseAngle - rotationAngle;
-    
-    // Normalize angle to 0-360
-    const normalizedAngle = ((currentAngle % 360) + 360) % 360;
-    
-    // Convert angle to radians for calculations
-    const radians = (normalizedAngle * Math.PI) / 180;
-    
-    // Carousel radius (how far devices are from center)
-    const radius = 280;
-    
-    // Calculate X position on circular path
-    const translateX = Math.sin(radians) * radius;
-    
-    // Calculate Z position (depth) - front is 0, back is negative
-    const translateZ = Math.cos(radians) * 150 - 150;
-    
-    // Calculate Y rotation (devices face center) - increased from 0.3 to 0.6 for more dramatic angle
-    const rotateY = -normalizedAngle * 0.6;
-    
-    // Scale based on Z position (closer = bigger)
-    const scale = 0.7 + (Math.cos(radians) + 1) * 0.2;
-    
-    // Opacity based on position (front is fully visible)
-    const opacity = 0.5 + (Math.cos(radians) + 1) * 0.25;
-    
-    // Z-index based on Z position
-    const zIndex = Math.round((Math.cos(radians) + 1) * 10);
-    
-    return {
-      transform: `translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg)`,
-      opacity,
-      zIndex,
-      scale,
-    };
-  };
-
-  // Get device by index (0=phone, 1=desktop, 2=tablet)
-  const getDeviceByIndex = (index: number): Device => {
-    switch (index) {
-      case 0: return selectedPhone;
-      case 1: return selectedDesktop;
-      case 2: return selectedTablet;
-      default: return selectedDesktop;
-    }
-  };
-
   // Get device label by index
   const getDeviceLabel = (index: number): string => {
     switch (index) {
@@ -267,10 +189,10 @@ export default function CombinedView({ url }: CombinedViewProps) {
         </button>
       </div>
 
-      {/* 3D Carousel with smooth animation */}
+      {/* 3D Carousel with Three.js */}
       <div 
-        className="relative flex items-center justify-center py-8 min-h-[520px] overflow-hidden"
-        style={{ perspective: '1200px', perspectiveOrigin: 'center center', touchAction: 'none', userSelect: 'none' }}
+        className="relative py-8 min-h-[520px] overflow-hidden"
+        style={{ touchAction: 'none', userSelect: 'none' }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
@@ -301,116 +223,25 @@ export default function CombinedView({ url }: CombinedViewProps) {
           </div>
         </button>
 
-        {/* Render all 3 devices with calculated 3D positions */}
-        {[0, 1, 2].map((deviceIndex) => {
-          const device = getDeviceByIndex(deviceIndex);
-          const style = getDeviceStyle(deviceIndex);
-          const label = getDeviceLabel(deviceIndex);
-          const { scale: _scale, ...positionStyle } = style;
-          
-          return (
-            <div
-              key={`device-${deviceIndex}-${device.name}`}
-              className="absolute cursor-pointer"
-              style={{
-                ...positionStyle,
-                transformStyle: 'preserve-3d',
-                transition: 'all 1s cubic-bezier(0.4, 0, 0.2, 1)',
-              }}
-              onClick={() => handleDeviceClick(device)}
-            >
-              {/* Scaling wrapper - applies scale inside the 3D context */}
-              <div style={{ transformStyle: 'preserve-3d', transform: `scale(${_scale})` }}>
-              {(() => {
-                const { w, h, d } = getDeviceDimensions(device);
-                const edgeColor = getEdgeColor(device);
-                const halfW = w / 2;
-                const halfH = h / 2;
-                const halfD = d / 2;
-                return (
-                  <div style={{ position: 'absolute', top: 0, left: 0, width: w, height: h, transformStyle: 'preserve-3d' }}>
-                    {/* Back face */}
-                    <div style={{
-                      position: 'absolute',
-                      top: 0, left: 0,
-                      width: w, height: h,
-                      background: edgeColor,
-                      borderRadius: '8px',
-                      boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.04)',
-                      transform: `translateZ(-${halfD}px)`,
-                      backfaceVisibility: 'hidden',
-                    }} />
-                    {/* Right face */}
-                    <div style={{
-                      position: 'absolute',
-                      top: 0, left: halfW - halfD,
-                      width: d, height: h,
-                      background: edgeColor,
-                      borderRadius: '0 4px 4px 0',
-                      boxShadow: 'inset -2px 0 4px rgba(0,0,0,0.3)',
-                      transform: `rotateY(90deg) translateZ(${halfW}px)`,
-                      backfaceVisibility: 'hidden',
-                    }} />
-                    {/* Left face */}
-                    <div style={{
-                      position: 'absolute',
-                      top: 0, left: halfW - halfD,
-                      width: d, height: h,
-                      background: edgeColor,
-                      borderRadius: '4px 0 0 4px',
-                      boxShadow: 'inset 2px 0 4px rgba(0,0,0,0.3)',
-                      transform: `rotateY(-90deg) translateZ(${halfW}px)`,
-                      backfaceVisibility: 'hidden',
-                    }} />
-                    {/* Top face */}
-                    <div style={{
-                      position: 'absolute',
-                      top: halfH - halfD, left: 0,
-                      width: w, height: d,
-                      background: edgeColor,
-                      borderRadius: '4px 4px 0 0',
-                      boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.3)',
-                      transform: `rotateX(90deg) translateZ(${halfH}px)`,
-                      backfaceVisibility: 'hidden',
-                    }} />
-                    {/* Bottom face */}
-                    <div style={{
-                      position: 'absolute',
-                      top: halfH - halfD, left: 0,
-                      width: w, height: d,
-                      background: edgeColor,
-                      borderRadius: '0 0 4px 4px',
-                      boxShadow: 'inset 0 -2px 4px rgba(0,0,0,0.3)',
-                      transform: `rotateX(-90deg) translateZ(${halfH}px)`,
-                      backfaceVisibility: 'hidden',
-                    }} />
-                  </div>
-                );
-              })()}
-              {/* Front face - pushed forward by half depth */}
-              {(() => {
-                const { d } = getDeviceDimensions(device);
-                return (
-                  <div style={{ transformStyle: 'preserve-3d', transform: `translateZ(${d / 2}px)` }}>
-                    <DevicePreview 
-                      device={device} 
-                      url={url} 
-                      maxHeight={420}
-                      showLabel
-                    />
-                  </div>
-                );
-              })()}
-              </div>
-              {/* Device type label */}
-              <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 text-center">
-                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/50 px-3 py-1 rounded-full">
-                  {label}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+        {/* Three.js Canvas */}
+        <DeviceCarousel3D
+          devices={[selectedPhone, selectedDesktop, selectedTablet]}
+          url={url}
+          rotationAngle={rotationAngle}
+          onDeviceClick={handleDeviceClick}
+        />
+
+        {/* Device labels */}
+        <div className="flex justify-center gap-8 mt-4">
+          {[0, 1, 2].map((deviceIndex) => {
+            const label = getDeviceLabel(deviceIndex);
+            return (
+              <span key={label} className="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100/80 dark:bg-slate-800/50 px-3 py-1 rounded-full">
+                {label}
+              </span>
+            );
+          })}
+        </div>
       </div>
 
       {/* Reflection/Shadow effect */}
