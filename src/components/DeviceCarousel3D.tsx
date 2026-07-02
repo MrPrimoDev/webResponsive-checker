@@ -107,6 +107,7 @@ function DeviceMesh({ device, url, position, rotationY, scale, onClick }: Device
           background: '#ffffff',
           border: 'none',
           pointerEvents: 'none',
+          borderRadius: `${device.bezelRadius * dims.scale}px`,
         }}
      >
         <div style={{ width: '100%', height: '100%', position: 'relative', background: '#fff' }}>
