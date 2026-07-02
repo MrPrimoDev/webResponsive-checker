@@ -13,7 +13,7 @@ interface DeviceCarousel3DProps {
 }
 
 const RADIUS = 350;
-const DEPTH = 25;
+const DEPTH = 12;
 
 function getDeviceColor(type: Device['type']): string {
   switch (type) {
@@ -28,7 +28,7 @@ function getDeviceColor(type: Device['type']): string {
 function getDeviceDimensions(device: Device) {
   const totalHeight = device.height + device.bezelWidth * 2;
   const totalWidth = device.width + device.bezelWidth * 2;
-  const scale = Math.min(420 / totalHeight, 0.35);
+  const scale = Math.min(150 / totalHeight, 0.15);
   return {
     w: totalWidth * scale,
     h: totalHeight * scale,
@@ -215,7 +215,7 @@ export default function DeviceCarousel3D({
   return (
     <Canvas
       shadows
-      camera={{ position: [0, 150, 600], fov: 50 }}
+      camera={{ position: [0, 100, 700], fov: 45 }}
       style={{ width: '100%', height: '520px' }}
       dpr={[1, 2]}
     >
@@ -243,11 +243,11 @@ export default function DeviceCarousel3D({
 
       {/* Ground contact shadows */}
       <ContactShadows
-        position={[0, -200, 0]}
+        position={[0, -120, 0]}
         opacity={0.4}
-        scale={1200}
-        blur={250}
-        far={400}
+        scale={800}
+        blur={150}
+        far={300}
       />
     </Canvas>
   );
