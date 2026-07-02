@@ -45,16 +45,45 @@ interface DeviceMeshProps {
   url: string;
   position: [number, number, number];
   rotationY: number;
-  scale: number;
+  baseScale: number;
+  getDynamicProps: (currentRot: number, index: number) => { scale: number; opacity: number };
+  index: number;
   onClick: (device: Device) => void;
 }
 
-function DeviceMesh({ device, url, position, rotationY, scale, onClick }: DeviceMeshProps) {
+function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicProps, index, onClick }: DeviceMeshProps) {
   const meshRef = useRef<THREE.Group>(null);
+  const htmlRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const dims = getDeviceDimensions(device);
   const color = getDeviceColor(device.type);
+  const currentScale = useRef(baseScale);
+  const currentOpacity = useRef(1);
+
+  // Smooth scale + opacity interpolation every frame
+  useFrame((_, delta) => {
+    const { scale: targetScale, opacity: targetOpacity } = getDynamicProps(0, index);
+    const lerpFactor = 1 - Math.pow(0.001, delta);
+    currentScale.current = THREE.MathUtils.lerp(currentScale.current, targetScale, lerpFactor);
+    currentOpacity.current = THREE.MathUtils.lerp(currentOpacity.current, targetOpacity, lerpFactor);
+
+    if (meshRef.current) {
+      meshRef.current.scale.setScalar(currentScale.current);
+      meshRef.current.traverse((child) => {
+        if ((child as THREE.Mesh).material) {
+          const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          mat.transparent = true;
+          mat.opacity = currentOpacity.current;
+        }
+      });
+    }
+    if (htmlRef.current) {
+      htmlRef.current.style.opacity = String(currentOpacity.current);
+      const blurAmount = currentOpacity.current < 0.85 ? (1 - currentOpacity.current) * 6 : 0;
+      htmlRef.current.style.filter = blurAmount > 0.1 ? `blur(${blurAmount}px)` : 'none';
+    }
+  });
 
   useEffect(() => {
     setIsLoading(true);
@@ -66,7 +95,7 @@ function DeviceMesh({ device, url, position, rotationY, scale, onClick }: Device
       ref={meshRef}
       position={position}
       rotation={[0, rotationY, 0]}
-      scale={scale}
+      scale={baseScale}
       onClick={(e) => {
         e.stopPropagation();
         onClick(device);
@@ -110,7 +139,7 @@ function DeviceMesh({ device, url, position, rotationY, scale, onClick }: Device
           borderRadius: `${device.bezelRadius * dims.scale}px`,
         }}
      >
-        <div style={{ width: '100%', height: '100%', position: 'relative', background: '#fff' }}>
+        <div ref={htmlRef} style={{ width: '100%', height: '100%', position: 'relative', background: '#fff', transition: 'opacity 0.2s ease, filter 0.2s ease' }}>
           {isLoading && (
             <div style={{
               position: 'absolute',
@@ -182,14 +211,23 @@ function CarouselGroup({
   });
 
   return (
-    <group ref={groupRef}>
+    <group ref={groupRef} position={[0, 60, 0]}>
       {devices.map((device, i) => {
         const angle = (i * 120 * Math.PI) / 180;
         const x = Math.sin(angle) * RADIUS;
         const z = Math.cos(angle) * RADIUS;
         const rotationY = angle;
-        const normalizedAngle = ((i * 120) % 360) * Math.PI / 180;
-        const scale = 0.7 + (Math.cos(normalizedAngle) + 1) * 0.2;
+
+        const getDynamicProps = (_currentRot: number, index: number) => {
+          const effectiveAngleDeg = index * 120 - rotationAngle;
+          const normalizedDeg = ((effectiveAngleDeg % 360) + 360) % 360;
+          // 0° = front, 180° = back
+          const frontness = Math.cos(normalizedDeg * Math.PI / 180);
+          return {
+            scale: 0.7 + (frontness + 1) * 0.2,
+            opacity: 0.25 + (frontness + 1) * 0.375,
+          };
+        };
 
         return (
           <DeviceMesh
@@ -198,7 +236,9 @@ function CarouselGroup({
             url={url}
             position={[x, 0, z]}
             rotationY={rotationY}
-            scale={scale}
+            baseScale={0.9}
+            getDynamicProps={getDynamicProps}
+            index={i}
             onClick={onDeviceClick}
           />
         );
@@ -244,7 +284,7 @@ export default function DeviceCarousel3D({
 
       {/* Ground contact shadows */}
       <ContactShadows
-        position={[0, -120, 0]}
+        position={[0, -60, 0]}
         opacity={0.4}
         scale={800}
         blur={150}
