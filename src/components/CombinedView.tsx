@@ -373,11 +373,11 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
       case 'phone':
         return 'bg-gradient-to-b from-gray-800 via-gray-900 to-gray-800';
       case 'tablet':
-        return 'bg-gradient-to-b from-gray-700 via-gray-800 to-gray-700';
+        return 'bg-gradient-to-br from-zinc-700 via-zinc-800 to-zinc-900';
       case 'laptop':
         return 'bg-gradient-to-b from-gray-600 via-gray-700 to-gray-600';
       case 'desktop':
-        return 'bg-gradient-to-b from-gray-900 via-black to-gray-900';
+        return 'bg-gradient-to-br from-zinc-800 via-zinc-900 to-black';
       default:
         return 'bg-gray-800';
     }
@@ -394,7 +394,7 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
         }}
       >
         <div
-          className={`relative ${getBezelColor()} shadow-2xl`}
+          className={`relative ${getBezelColor()} shadow-2xl ring-1 ring-white/5`}
           style={{
             width: `${totalWidth}px`,
             height: `${totalHeight}px`,
@@ -402,6 +402,7 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
             transform: `scale(${scale})`,
             transformOrigin: 'center center',
             padding: `${device.bezelWidth}px`,
+            boxShadow: '0 25px 50px -12px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 2px 4px rgba(255,255,255,0.03)',
           }}
         >
           {/* Notch for modern iPhones */}
@@ -433,6 +434,32 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
             <div 
               className="absolute top-0 left-1/2 -translate-x-1/2 bg-black rounded-b-lg z-10"
               style={{ width: '200px', height: '24px' }}
+            />
+          )}
+
+          {/* Tablet front camera lens */}
+          {device.type === 'tablet' && (
+            <div 
+              className="absolute top-1.5 left-1/2 -translate-x-1/2 rounded-full z-10"
+              style={{
+                width: '8px',
+                height: '8px',
+                background: 'radial-gradient(circle at 30% 30%, #2a2a2a, #050505)',
+                boxShadow: 'inset 0 0 3px rgba(0,0,0,0.8), 0 0 1px rgba(255,255,255,0.05)',
+              }}
+            />
+          )}
+
+          {/* Desktop power LED */}
+          {device.type === 'desktop' && (
+            <div 
+              className="absolute bottom-1.5 right-4 rounded-full z-10"
+              style={{
+                width: '4px',
+                height: '4px',
+                background: 'radial-gradient(circle, #22c55e, #16a34a)',
+                boxShadow: '0 0 4px rgba(34,197,94,0.6)',
+              }}
             />
           )}
 
@@ -473,6 +500,16 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
               }}
               style={{ pointerEvents: isLightbox ? 'auto' : 'none' }}
             />
+
+            {/* Screen glare overlay for larger screens */}
+            {(device.type === 'desktop' || device.type === 'tablet') && !hasError && (
+              <div 
+                className="absolute inset-0 pointer-events-none z-[5]"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.02) 40%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.02) 60%, rgba(255,255,255,0) 100%)',
+                }}
+              />
+            )}
           </div>
 
           {/* Side buttons for phones */}
@@ -493,19 +530,52 @@ function DevicePreview({ device, url, maxHeight, showLabel, isLightbox = false }
             </>
           )}
 
-          {/* Laptop base */}
+          {/* Laptop base - realistic hinge and trackpad hint */}
           {device.type === 'laptop' && (
             <div 
-              className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-gradient-to-b from-gray-600 to-gray-700 rounded-b-lg"
-              style={{ width: `${totalWidth * 0.95}px`, height: '8px' }}
-            />
+              className="absolute left-1/2 -translate-x-1/2"
+              style={{
+                bottom: `-${device.bezelWidth + 4}px`,
+                width: `${totalWidth * 1.02}px`,
+                height: '12px',
+                background: 'linear-gradient(to bottom, #4a4a4a 0%, #3a3a3a 40%, #2a2a2a 100%)',
+                borderRadius: '0 0 8px 8px',
+                boxShadow: '0 4px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1)',
+                clipPath: 'polygon(2% 0%, 98% 0%, 100% 100%, 0% 100%)',
+              }}
+            >
+              <div 
+                className="absolute bottom-0 left-1/2 -translate-x-1/2 bg-zinc-700 rounded-t-sm"
+                style={{ width: '30%', height: '3px' }}
+              />
+            </div>
           )}
 
-          {/* Monitor stand */}
+          {/* Photorealistic monitor stand */}
           {device.type === 'desktop' && (
-            <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 flex flex-col items-center">
-              <div className="bg-gray-800 w-16 h-4 rounded-sm" />
-              <div className="bg-gray-700 w-24 h-2 rounded-b-lg" />
+            <div 
+              className="absolute left-1/2 -translate-x-1/2 flex flex-col items-center"
+              style={{ bottom: `-${device.bezelWidth + 6}px` }}
+            >
+              {/* Stand neck - tapered metallic */}
+              <div 
+                className="bg-gradient-to-b from-zinc-600 via-zinc-700 to-zinc-800"
+                style={{
+                  width: '36px',
+                  height: '28px',
+                  clipPath: 'polygon(25% 0%, 75% 0%, 100% 100%, 0% 100%)',
+                  boxShadow: 'inset -2px 0 4px rgba(0,0,0,0.3), inset 2px 0 4px rgba(255,255,255,0.08)',
+                }}
+              />
+              {/* Base plate - flat oval */}
+              <div 
+                className="bg-gradient-to-b from-zinc-500 to-zinc-700 rounded-full"
+                style={{
+                  width: '110px',
+                  height: '7px',
+                  boxShadow: '0 6px 12px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.12)',
+                }}
+              />
             </div>
           )}
         </div>
