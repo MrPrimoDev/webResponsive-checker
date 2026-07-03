@@ -12,8 +12,8 @@ interface DeviceCarousel3DProps {
   onDeviceClick: (device: Device) => void;
 }
 
-const RADIUS_X = 220;
-const RADIUS_Z = 120;
+const RADIUS_X = 320;
+const RADIUS_Z = 180;
 const DEPTH = 5;
 
 function getDeviceColor(type: Device['type']): string {
@@ -120,6 +120,75 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
         <meshStandardMaterial color="#000000" metalness={0.1} roughness={0.8} />
       </mesh>
 
+      {/* === Realistic device details === */}
+
+      {/* Dynamic Island for iPhone 14 Pro+ */}
+      {device.hasDynamicIsland && device.type === 'phone' && (
+        <mesh position={[0, dims.screenH / 2 - dims.screenH * 0.025, DEPTH / 2 + 0.05]}>
+          <boxGeometry args={[dims.screenW * 0.32, dims.screenH * 0.043, 1]} />
+          <meshStandardMaterial color="#000000" metalness={0.3} roughness={0.7} />
+        </mesh>
+      )}
+
+      {/* Notch for modern iPhones */}
+      {device.hasNotch && device.type === 'phone' && (
+        <mesh position={[0, dims.screenH / 2 - dims.screenH * 0.02, DEPTH / 2 + 0.05]}>
+          <boxGeometry args={[dims.screenW * 0.38, dims.screenH * 0.04, 1]} />
+          <meshStandardMaterial color="#000000" metalness={0.3} roughness={0.7} />
+        </mesh>
+      )}
+
+      {/* Home button for older phones */}
+      {device.hasHomeButton && device.type === 'phone' && (
+        <mesh position={[0, -dims.screenH / 2 + dims.screenW * 0.07, DEPTH / 2 + 0.05]}>
+          <cylinderGeometry args={[dims.screenW * 0.05, dims.screenW * 0.05, 1, 16]} />
+          <meshStandardMaterial color="#1a1a1a" metalness={0.4} roughness={0.6} />
+        </mesh>
+      )}
+
+      {/* Laptop notch (MacBook Pro style) */}
+      {device.hasNotch && device.type === 'laptop' && (
+        <mesh position={[0, dims.screenH / 2 - dims.screenH * 0.015, DEPTH / 2 + 0.05]}>
+          <boxGeometry args={[dims.screenW * 0.16, dims.screenH * 0.03, 1]} />
+          <meshStandardMaterial color="#000000" metalness={0.3} roughness={0.7} />
+        </mesh>
+      )}
+
+      {/* Side buttons for phones - power button (right side) */}
+      {device.type === 'phone' && (
+        <>
+          <mesh position={[dims.w / 2 + 0.8, dims.screenH * 0.14, 0]} castShadow>
+            <boxGeometry args={[1.5, dims.screenH * 0.07, DEPTH * 0.5]} />
+            <meshStandardMaterial color="#333333" metalness={0.5} roughness={0.5} />
+          </mesh>
+          {/* Volume buttons (left side) */}
+          <mesh position={[-dims.w / 2 - 0.8, dims.screenH * 0.12, 0]} castShadow>
+            <boxGeometry args={[1.5, dims.screenH * 0.04, DEPTH * 0.5]} />
+            <meshStandardMaterial color="#333333" metalness={0.5} roughness={0.5} />
+          </mesh>
+          <mesh position={[-dims.w / 2 - 0.8, dims.screenH * 0.18, 0]} castShadow>
+            <boxGeometry args={[1.5, dims.screenH * 0.04, DEPTH * 0.5]} />
+            <meshStandardMaterial color="#333333" metalness={0.5} roughness={0.5} />
+          </mesh>
+        </>
+      )}
+
+      {/* Tablet front camera lens */}
+      {device.type === 'tablet' && (
+        <mesh position={[0, dims.screenH / 2 - dims.bezel * 0.4, DEPTH / 2 + 0.05]}>
+          <cylinderGeometry args={[1.2, 1.2, 0.5, 12]} />
+          <meshStandardMaterial color="#050505" metalness={0.2} roughness={0.9} />
+        </mesh>
+      )}
+
+      {/* Desktop power LED */}
+      {device.type === 'desktop' && (
+        <mesh position={[dims.w * 0.35, -dims.h * 0.4, DEPTH / 2 + 0.05]}>
+          <sphereGeometry args={[0.8, 8, 8]} />
+          <meshStandardMaterial color="#22c55e" emissive="#22c55e" emissiveIntensity={0.8} />
+        </mesh>
+      )}
+
       {/* Live iframe overlay on front face */}
       <Html
         position={[0, 0, DEPTH / 2 + 0.01]}
@@ -187,28 +256,36 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
         </div>
       </Html>
 
-      {/* Monitor stand for desktop devices */}
+      {/* Enhanced monitor stand for desktop devices */}
       {device.type === 'desktop' && (
         <group position={[0, -dims.h / 2, 0]}>
-          {/* Stand neck — connects flush to monitor bottom */}
-          <mesh position={[0, -15, 0]} castShadow>
-            <cylinderGeometry args={[6, 12, 30, 8]} />
-            <meshStandardMaterial color="#3a3a3a" metalness={0.6} roughness={0.4} />
+          {/* Stand neck - tapered metallic */}
+          <mesh position={[0, -18, 0]} castShadow>
+            <cylinderGeometry args={[5, 14, 36, 8]} />
+            <meshStandardMaterial color="#3a3a3a" metalness={0.7} roughness={0.3} />
           </mesh>
-          {/* Base plate */}
-          <mesh position={[0, -32, 0]} castShadow>
-            <cylinderGeometry args={[40, 45, 6, 16]} />
-            <meshStandardMaterial color="#2a2a2a" metalness={0.5} roughness={0.5} />
+          {/* Stand base plate - wider and flatter */}
+          <mesh position={[0, -38, 0]} castShadow>
+            <cylinderGeometry args={[45, 50, 5, 24]} />
+            <meshStandardMaterial color="#2a2a2a" metalness={0.6} roughness={0.4} />
           </mesh>
         </group>
       )}
 
-      {/* Laptop base for laptop devices */}
+      {/* Enhanced laptop base for laptop devices */}
       {device.type === 'laptop' && (
-        <mesh position={[0, -dims.h / 2 - 4, 0]} castShadow>
-          <boxGeometry args={[dims.w * 1.05, 6, DEPTH * 1.8]} />
-          <meshStandardMaterial color="#4a4a4a" metalness={0.5} roughness={0.5} />
-        </mesh>
+        <group position={[0, -dims.h / 2 - 3, 0]}>
+          {/* Base slab */}
+          <mesh position={[0, -3, DEPTH * 0.4]} castShadow>
+            <boxGeometry args={[dims.w * 1.08, 5, DEPTH * 2.2]} />
+            <meshStandardMaterial color="#4a4a4a" metalness={0.6} roughness={0.4} />
+          </mesh>
+          {/* Trackpad hint */}
+          <mesh position={[0, -0.5, DEPTH * 1.2]}>
+            <boxGeometry args={[dims.w * 0.35, 0.5, DEPTH * 0.6]} />
+            <meshStandardMaterial color="#3a3a3a" metalness={0.4} roughness={0.6} />
+          </mesh>
+        </group>
       )}
     </group>
   );
@@ -231,6 +308,21 @@ function CarouselGroup({
     const diff = targetRotation.current - currentRotation.current;
     currentRotation.current += diff * 0.08;
     groupRef.current.rotation.y = currentRotation.current;
+    // Two rotations: 1) carousel group rotation, 2) per-device counter-rotation + perspective tilt
+    // Child rotation is LOCAL to the group, so we must counter-rotate the group rotation
+    // to make screens face the camera, then add a ±30° tilt for perspective
+    groupRef.current.children.forEach((child, i) => {
+      const deviceAngleDeg = i * 120;
+      const groupRotDeg = (currentRotation.current * 180) / Math.PI;
+      const effectiveDeg = deviceAngleDeg + groupRotDeg;
+      const normalizedDeg = ((effectiveDeg % 360) + 360) % 360;
+      const signedDeg = normalizedDeg > 180 ? normalizedDeg - 360 : normalizedDeg;
+      // Clamp to [-120, 120] then scale: 120° → 30° tilt
+      const clampedDeg = Math.max(-120, Math.min(120, signedDeg));
+      const tiltRad = (clampedDeg * 0.25 * Math.PI) / 180;
+      // Counter-rotate group rotation (so screen faces camera) + add perspective tilt
+      child.rotation.y = -currentRotation.current + tiltRad;
+    });
     groupRef.current.updateMatrixWorld(true);
   });
 
@@ -240,7 +332,7 @@ function CarouselGroup({
         const angle = (i * 120 * Math.PI) / 180;
         const x = Math.sin(angle) * RADIUS_X;
         const z = Math.cos(angle) * RADIUS_Z;
-        const rotationY = angle;
+        const rotationY = 0; // counter-rotated by parent useFrame to always face camera
 
         const getDynamicProps = (_currentRot: number, index: number) => {
           const effectiveAngleDeg = index * 120 - rotationAngle;
@@ -248,8 +340,8 @@ function CarouselGroup({
           // 0° = front, 180° = back
           const frontness = Math.cos(normalizedDeg * Math.PI / 180);
           return {
-            scale: 0.7 + (frontness + 1) * 0.2,
-            opacity: 0.55 + (frontness + 1) * 0.225,
+            scale: 0.5 + (frontness + 1) * 0.25,
+            opacity: 0.45 + (frontness + 1) * 0.275,
           };
         };
 
