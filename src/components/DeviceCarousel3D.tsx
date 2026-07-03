@@ -61,10 +61,11 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
   const currentScale = useRef(baseScale);
   const currentOpacity = useRef(1);
 
-  // Smooth scale + opacity interpolation every frame
+  // Smooth scale + opacity interpolation every frame (runs after carousel rotation, before Html)
   useFrame((_, delta) => {
+    // renderPriority: runs after CarouselGroup (-1) but before drei Html (0)
     const { scale: targetScale, opacity: targetOpacity } = getDynamicProps(0, index);
-    const lerpFactor = 1 - Math.pow(0.001, delta);
+    const lerpFactor = 1 - Math.pow(0.0000001, delta);
     currentScale.current = THREE.MathUtils.lerp(currentScale.current, targetScale, lerpFactor);
     currentOpacity.current = THREE.MathUtils.lerp(currentOpacity.current, targetOpacity, lerpFactor);
 
@@ -79,7 +80,7 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
         }
       });
     }
-  });
+  }, -0.5); // renderPriority: runs after CarouselGroup (-1) but before drei Html (0)
 
   useEffect(() => {
     setIsLoading(true);
@@ -303,10 +304,13 @@ function CarouselGroup({
 
   targetRotation.current = -(rotationAngle * Math.PI) / 180;
 
+  // renderPriority -1: runs before DeviceMesh and drei Html so matrices are updated first
   useFrame(() => {
     if (!groupRef.current) return;
     const diff = targetRotation.current - currentRotation.current;
-    currentRotation.current += diff * 0.08;
+    // Near-instant easing to minimize lag between 3D meshes and HTML iframe overlays
+    const lerpFactor = 1 - Math.pow(0.0000001, 0.016);
+    currentRotation.current += diff * lerpFactor;
     groupRef.current.rotation.y = currentRotation.current;
     // Two rotations: 1) carousel group rotation, 2) per-device counter-rotation + perspective tilt
     // Child rotation is LOCAL to the group, so we must counter-rotate the group rotation
@@ -324,7 +328,7 @@ function CarouselGroup({
       child.rotation.y = -currentRotation.current + tiltRad;
     });
     groupRef.current.updateMatrixWorld(true);
-  });
+  }, -1); // renderPriority: runs before DeviceMesh and drei Html
 
   return (
     <group ref={groupRef} position={[0, 60, 0]}>
