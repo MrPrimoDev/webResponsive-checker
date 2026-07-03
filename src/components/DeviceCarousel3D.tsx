@@ -65,7 +65,7 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
   useFrame((_, delta) => {
     // renderPriority: runs after CarouselGroup (-1) but before drei Html (0)
     const { scale: targetScale, opacity: targetOpacity } = getDynamicProps(0, index);
-    const lerpFactor = 1 - Math.pow(0.0000001, delta);
+    const lerpFactor = 1 - Math.pow(0.0001, delta);
     currentScale.current = THREE.MathUtils.lerp(currentScale.current, targetScale, lerpFactor);
     currentOpacity.current = THREE.MathUtils.lerp(currentOpacity.current, targetOpacity, lerpFactor);
 
@@ -309,7 +309,7 @@ function CarouselGroup({
     if (!groupRef.current) return;
     const diff = targetRotation.current - currentRotation.current;
     // Near-instant easing to minimize lag between 3D meshes and HTML iframe overlays
-    const lerpFactor = 1 - Math.pow(0.0000001, 0.016);
+    const lerpFactor = 1 - Math.pow(0.0001, 0.016);
     currentRotation.current += diff * lerpFactor;
     groupRef.current.rotation.y = currentRotation.current;
     // Two rotations: 1) carousel group rotation, 2) per-device counter-rotation + perspective tilt
