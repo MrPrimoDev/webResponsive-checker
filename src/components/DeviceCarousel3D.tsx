@@ -12,8 +12,9 @@ interface DeviceCarousel3DProps {
   onDeviceClick: (device: Device) => void;
 }
 
-const RADIUS = 350;
-const DEPTH = 12;
+const RADIUS_X = 220;
+const RADIUS_Z = 120;
+const DEPTH = 5;
 
 function getDeviceColor(type: Device['type']): string {
   switch (type) {
@@ -28,7 +29,7 @@ function getDeviceColor(type: Device['type']): string {
 function getDeviceDimensions(device: Device) {
   const totalHeight = device.height + device.bezelWidth * 2;
   const totalWidth = device.width + device.bezelWidth * 2;
-  const scale = Math.min(150 / totalHeight, 0.15);
+  const scale = Math.min(220 / totalHeight, 0.22);
   return {
     w: totalWidth * scale,
     h: totalHeight * scale,
@@ -69,6 +70,7 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
 
     if (meshRef.current) {
       meshRef.current.scale.setScalar(currentScale.current);
+      meshRef.current.updateMatrixWorld();
       meshRef.current.traverse((child) => {
         if ((child as THREE.Mesh).material) {
           const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
@@ -105,8 +107,10 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
       >
         <meshStandardMaterial
           color={color}
-          metalness={0.85}
-          roughness={0.25}
+          metalness={0.5}
+          roughness={0.5}
+          emissive={color}
+          emissiveIntensity={0.15}
         />
       </RoundedBox>
 
@@ -118,7 +122,7 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
 
       {/* Live iframe overlay on front face */}
       <Html
-        position={[0, 0, DEPTH / 2 + 0.3]}
+        position={[0, 0, DEPTH / 2 + 0.01]}
         transform
         occlude
         pointerEvents="none"
@@ -182,6 +186,30 @@ function DeviceMesh({ device, url, position, rotationY, baseScale, getDynamicPro
           />
         </div>
       </Html>
+
+      {/* Monitor stand for desktop devices */}
+      {device.type === 'desktop' && (
+        <group position={[0, -dims.h / 2, 0]}>
+          {/* Stand neck — connects flush to monitor bottom */}
+          <mesh position={[0, -15, 0]} castShadow>
+            <cylinderGeometry args={[6, 12, 30, 8]} />
+            <meshStandardMaterial color="#3a3a3a" metalness={0.6} roughness={0.4} />
+          </mesh>
+          {/* Base plate */}
+          <mesh position={[0, -32, 0]} castShadow>
+            <cylinderGeometry args={[40, 45, 6, 16]} />
+            <meshStandardMaterial color="#2a2a2a" metalness={0.5} roughness={0.5} />
+          </mesh>
+        </group>
+      )}
+
+      {/* Laptop base for laptop devices */}
+      {device.type === 'laptop' && (
+        <mesh position={[0, -dims.h / 2 - 4, 0]} castShadow>
+          <boxGeometry args={[dims.w * 1.05, 6, DEPTH * 1.8]} />
+          <meshStandardMaterial color="#4a4a4a" metalness={0.5} roughness={0.5} />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -203,14 +231,15 @@ function CarouselGroup({
     const diff = targetRotation.current - currentRotation.current;
     currentRotation.current += diff * 0.08;
     groupRef.current.rotation.y = currentRotation.current;
+    groupRef.current.updateMatrixWorld(true);
   });
 
   return (
     <group ref={groupRef} position={[0, 60, 0]}>
       {devices.map((device, i) => {
         const angle = (i * 120 * Math.PI) / 180;
-        const x = Math.sin(angle) * RADIUS;
-        const z = Math.cos(angle) * RADIUS;
+        const x = Math.sin(angle) * RADIUS_X;
+        const z = Math.cos(angle) * RADIUS_Z;
         const rotationY = angle;
 
         const getDynamicProps = (_currentRot: number, index: number) => {
@@ -251,12 +280,12 @@ export default function DeviceCarousel3D({
   return (
     <Canvas
       shadows
-      camera={{ position: [0, 100, 700], fov: 45 }}
+      camera={{ position: [0, 100, 800], fov: 45 }}
       style={{ width: '100%', height: '520px' }}
       dpr={[1, 2]}
     >
       {/* Lighting setup */}
-      <ambientLight intensity={0.4} />
+      <ambientLight intensity={0.6} />
       <directionalLight
         position={[500, 800, 500]}
         intensity={1.2}
@@ -265,6 +294,10 @@ export default function DeviceCarousel3D({
       />
       <pointLight position={[-500, 300, -500]} intensity={0.5} color="#60a5fa" />
       <pointLight position={[0, -200, 500]} intensity={0.3} color="#a78bfa" />
+      {/* Rim lights to illuminate device edges in dark mode */}
+      <pointLight position={[0, 0, -500]} intensity={0.4} color="#94a3b8" />
+      <pointLight position={[400, 0, 0]} intensity={0.3} color="#cbd5e1" />
+      <pointLight position={[-400, 0, 0]} intensity={0.3} color="#cbd5e1" />
 
       {/* Environment for metal reflections */}
       <Environment preset="studio" />
