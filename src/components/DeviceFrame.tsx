@@ -34,17 +34,26 @@ export default function DeviceFrame({
 
   // Calculate dynamic scale based on container size
   useEffect(() => {
-    if (!containerRef.current || isFullscreen) {
-      setScale(isFullscreen ? 0.8 : 1);
-      return;
-    }
-
     const calculateScale = () => {
       const container = containerRef.current;
       if (!container) return;
 
+      if (isFullscreen) {
+        // In fullscreen, fit within available viewport (minus modal header ~72px and padding 64px)
+        const availHeight = window.innerHeight - 140;
+        const availWidth = window.innerWidth - 80;
+        const totalW = deviceWidth + device.bezelWidth * 2;
+        const totalH = deviceHeight + device.bezelWidth * 2;
+        // Account for desktop stand (~82px) and laptop base (~16px) extra height
+        const extraHeight = device.type === 'desktop' ? 82 : device.type === 'laptop' ? 16 : 0;
+        const scaleX = availWidth / totalW;
+        const scaleY = availHeight / (totalH + extraHeight);
+        setScale(Math.min(scaleX, scaleY, 1));
+        return;
+      }
+
       // Target size for preview cards (consistent height)
-      const targetHeight = 320;
+      const targetHeight = 300;
       const targetWidth = 280;
 
       // Calculate scale to fit within target dimensions
@@ -59,7 +68,7 @@ export default function DeviceFrame({
     calculateScale();
     window.addEventListener('resize', calculateScale);
     return () => window.removeEventListener('resize', calculateScale);
-  }, [deviceWidth, deviceHeight, device.bezelWidth, isFullscreen]);
+  }, [deviceWidth, deviceHeight, device.bezelWidth, device.type, isFullscreen]);
 
   // Handle iframe load events
   const handleLoad = () => {
